@@ -1,0 +1,353 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Nueva Compra</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.2.3/dist/css/bootstrap.min.css">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.3/font/bootstrap-icons.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/animate.css/4.1.1/animate.min.css">
+    <link rel="stylesheet" th:href="@{/styles/styles.css}">
+    <style>
+        .cerrar {
+            color: #e0f2ff;
+            border: 1.5px solid #3b82f6;
+            padding: 0.625rem 1.25rem;
+            font-weight: 600;
+            text-decoration: none;
+            border-radius: 10px;
+            text-transform: uppercase;
+            font-size: 0.9rem;
+            letter-spacing: 0.5px;
+            transition: all 0.3s ease;
+            display: inline-flex;
+            align-items: center;
+            background: transparent;
+            box-shadow: 0 0 6px rgba(59, 130, 246, 0.2);
+        }
+        .cerrar:hover {
+            background: linear-gradient(90deg, #2563eb, #0ea5e9);
+            color: #ffffff;
+            border-color: transparent;
+            box-shadow: 0 0 15px rgba(59, 130, 246, 0.6);
+            transform: scale(1.05);
+        }
+    </style>
+</head>
+<body>
+<nav th:replace="home :: nav"></nav>
+
+<div class="container my-5 animate__animated animate__fadeIn">
+    <div class="row justify-content-center">
+        <div class="col-md-10">
+            <div class="card">
+                <div class="card-body">
+                    <h2 class="card-title text-center mb-4 text-gradient">
+                        <i class="bi bi-cart-plus"></i> Nueva Compra
+                    </h2>
+
+                    <!-- Mensajes -->
+                    <div th:if="${error}" class="alert alert-danger alert-dismissible fade show">
+                        <i class="bi bi-exclamation-triangle"></i> <span th:text="${error}"></span>
+                        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                    </div>
+
+                    <form id="compraForm">
+                        <!-- Información de la compra -->
+                        <div class="row mb-4">
+                            <div class="col-md-4">
+                                <label for="proveedor" class="form-label">
+                                    <i class="bi bi-truck"></i> Proveedor *
+                                </label>
+                                <select class="form-select" id="proveedor" name="proveedorId" required>
+                                    <option value="">Seleccione un proveedor</option>
+                                    <option th:each="proveedor : ${proveedores}"
+                                            th:value="${proveedor.id}"
+                                            th:text="${proveedor.nombre}">
+                                    </option>
+                                </select>
+                            </div>
+                            <div class="col-md-4">
+                                <label for="numeroFactura" class="form-label">
+                                    <i class="bi bi-receipt"></i> N° Factura *
+                                </label>
+                                <input type="text" class="form-control" id="numeroFactura" name="numeroFactura"
+                                       placeholder="FAC-001" required>
+                            </div>
+                            <div class="col-md-4">
+                                <label for="observaciones" class="form-label">
+                                    <i class="bi bi-chat-text"></i> Observaciones
+                                </label>
+                                <input type="text" class="form-control" id="observaciones" name="observaciones"
+                                       placeholder="Observaciones adicionales">
+                            </div>
+                        </div>
+
+                        <!-- Agregar productos -->
+                        <div class="mb-4">
+                            <h5 class="text-gradient"><i class="bi bi-box-seam"></i> Productos</h5>
+                            <div class="row mb-3">
+                                <div class="col-md-6">
+                                    <select class="form-select" id="selectProducto">
+                                        <option value="">Seleccione un producto</option>
+                                        <option th:each="producto : ${productos}"
+                                                th:value="${producto.id}"
+                                                th:data-nombre="${producto.nombre}"
+                                                th:data-precio="${producto.precioCompra}"
+                                                th:text="${producto.nombre + ' - Precio Actual: $' + producto.precioCompra}">
+                                        </option>
+                                    </select>
+                                </div>
+                                <div class="col-md-2">
+                                    <input type="number" class="form-control" id="cantidad"
+                                           placeholder="Cantidad" min="1" step="1">
+                                </div>
+                                <div class="col-md-3">
+                                    <input type="number" class="form-control" id="precioUnitario"
+                                           placeholder="Precio unitario" min="0.01" step="0.01">
+                                </div>
+                                <div class="col-md-1">
+                                    <button type="button" class="btn cerrar w-100"
+                                            onclick="agregarProducto()">
+                                        <i class="bi bi-plus"></i>
+                                    </button>
+                                </div>
+                            </div>
+
+                            <!-- Lista de productos agregados -->
+                            <div id="productosAgregados"></div>
+
+                            <!-- Total -->
+                            <div class="text-end mt-3">
+                                <h3 class="text-gradient">Total: $<span id="totalCompra">0.00</span></h3>
+                            </div>
+                        </div>
+
+                        <!-- Botones -->
+                        <div class="d-grid gap-2 d-md-flex justify-content-md-end">
+                            <a th:href="@{/compras}" class="btn btn-outline-danger me-md-2">
+                                <i class="bi bi-x-circle"></i> Cancelar
+                            </a>
+                            <button type="submit" class="btn cerrar">
+                                <i class="bi bi-check-circle"></i> Registrar Compra
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.2.3/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+    // Variables globales
+    let productosCompra = [];
+    let total = 0;
+
+    // Agregar producto a la compra
+    function agregarProducto() {
+        const select = document.getElementById('selectProducto');
+        const cantidadInput = document.getElementById('cantidad');
+        const precioInput = document.getElementById('precioUnitario');
+
+        const cantidad = parseInt(cantidadInput.value);
+        const precio = parseFloat(precioInput.value);
+
+        // Validaciones
+        if (!select.value) {
+            alert('Por favor seleccione un producto');
+            return;
+        }
+
+        if (!cantidad || cantidad <= 0) {
+            alert('Por favor ingrese una cantidad válida');
+            return;
+        }
+
+        if (!precio || precio <= 0) {
+            alert('Por favor ingrese un precio válido');
+            return;
+        }
+
+        const option = select.options[select.selectedIndex];
+        const productoId = parseInt(select.value);
+        const nombre = option.dataset.nombre;
+
+        // Verificar si ya está agregado
+        const existe = productosCompra.find(p => p.productoId === productoId);
+        if (existe) {
+            alert('El producto ya está agregado');
+            return;
+        }
+
+        const subtotal = cantidad * precio;
+
+        // Agregar producto
+        productosCompra.push({
+            productoId: productoId,
+            nombre: nombre,
+            cantidad: cantidad,
+            precioUnitario: precio,
+            subtotal: subtotal
+        });
+
+        // Actualizar vista
+        actualizarLista();
+
+        // Limpiar campos
+        select.value = '';
+        cantidadInput.value = '';
+        precioInput.value = '';
+    }
+
+    // Eliminar producto
+    function eliminarProducto(index) {
+        if (confirm('¿Eliminar este producto de la compra?')) {
+            productosCompra.splice(index, 1);
+            actualizarLista();
+        }
+    }
+
+    // Actualizar lista de productos
+    function actualizarLista() {
+        const container = document.getElementById('productosAgregados');
+        container.innerHTML = '';
+        total = 0;
+
+        if (productosCompra.length === 0) {
+            container.innerHTML = `
+                <div class="alert alert-info">
+                    <i class="bi bi-info-circle"></i> No hay productos agregados
+                </div>
+            `;
+            document.getElementById('totalCompra').textContent = '0.00';
+            return;
+        }
+
+        productosCompra.forEach((producto, index) => {
+            total += producto.subtotal;
+
+            const div = document.createElement('div');
+            div.className = 'producto-item d-flex justify-content-between align-items-center animate__animated animate__fadeInUp mb-2';
+            div.style.animationDelay = `${index * 0.1}s`;
+            div.innerHTML = `
+                <div class="flex-grow-1">
+                    <div class="d-flex align-items-center gap-2">
+                        <i class="bi bi-box-seam text-primary"></i>
+                        <strong>${producto.nombre}</strong>
+                    </div>
+                    <small class="text-muted">
+                        ${producto.cantidad} × $${formatearNumero(producto.precioUnitario)} =
+                        <span class="text-success fw-bold">$${formatearNumero(producto.subtotal)}</span>
+                    </small>
+                </div>
+                <button type="button" class="btn btn-outline-danger btn-sm" onclick="eliminarProducto(${index})">
+                    <i class="bi bi-trash"></i>
+                </button>
+            `;
+            container.appendChild(div);
+        });
+
+        document.getElementById('totalCompra').textContent = formatearNumero(total);
+    }
+
+    // Formatear número
+    function formatearNumero(numero) {
+        return new Intl.NumberFormat('es-CO', {
+            minimumFractionDigits: 2,
+            maximumFractionDigits: 2
+        }).format(numero);
+    }
+
+    // Enviar formulario
+    document.getElementById('compraForm')?.addEventListener('submit', function(e) {
+        e.preventDefault();
+
+        if (productosCompra.length === 0) {
+            alert('Debe agregar al menos un producto');
+            return;
+        }
+
+        const proveedorSelect = document.getElementById('proveedor');
+        const numeroFactura = document.getElementById('numeroFactura');
+
+        if (!proveedorSelect.value) {
+            alert('Debe seleccionar un proveedor');
+            proveedorSelect.focus();
+            return;
+        }
+
+        if (!numeroFactura.value.trim()) {
+            alert('Debe ingresar el número de factura');
+            numeroFactura.focus();
+            return;
+        }
+
+        // Crear formulario y enviarlo
+        const form = document.createElement('form');
+        form.method = 'POST';
+        form.action = '/compras/crear';
+
+        const proveedorField = document.createElement('input');
+        proveedorField.type = 'hidden';
+        proveedorField.name = 'proveedorId';
+        proveedorField.value = proveedorSelect.value;
+        form.appendChild(proveedorField);
+
+        const facturaField = document.createElement('input');
+        facturaField.type = 'hidden';
+        facturaField.name = 'numeroFactura';
+        facturaField.value = numeroFactura.value;
+        form.appendChild(facturaField);
+
+        const obsField = document.createElement('input');
+        obsField.type = 'hidden';
+        obsField.name = 'observaciones';
+        obsField.value = document.getElementById('observaciones').value;
+        form.appendChild(obsField);
+
+        productosCompra.forEach((detalle, index) => {
+            const prodField = document.createElement('input');
+            prodField.type = 'hidden';
+            prodField.name = `detalles[${index}].productoId`;
+            prodField.value = detalle.productoId;
+            form.appendChild(prodField);
+
+            const cantField = document.createElement('input');
+            cantField.type = 'hidden';
+            cantField.name = `detalles[${index}].cantidad`;
+            cantField.value = detalle.cantidad;
+            form.appendChild(cantField);
+
+            const precioField = document.createElement('input');
+            precioField.type = 'hidden';
+            precioField.name = `detalles[${index}].precioUnitario`;
+            precioField.value = detalle.precioUnitario;
+            form.appendChild(precioField);
+        });
+
+        document.body.appendChild(form);
+        form.submit();
+    });
+
+    // Al seleccionar producto, autocompletar precio
+    document.getElementById('selectProducto')?.addEventListener('change', function() {
+        const option = this.options[this.selectedIndex];
+        if (option.value) {
+            document.getElementById('precioUnitario').value = option.dataset.precio;
+            document.getElementById('cantidad').focus();
+        }
+    });
+
+    // Enter para agregar
+    document.getElementById('precioUnitario')?.addEventListener('keypress', function(e) {
+        if (e.key === 'Enter') {
+            e.preventDefault();
+            agregarProducto();
+        }
+    });
+</script>
+</body>
+</html>
