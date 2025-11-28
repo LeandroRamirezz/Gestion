@@ -43,7 +43,7 @@
         <div class="container-fluid">
             <a class="navbar-brand d-flex align-items-center" th:href="@{/home}">
                 <i class="bi bi-shop me-2"></i>
-                <span>SIGI</span>
+                <span>OutIn</span>
             </a>
 
             <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNavDropdown"
@@ -82,10 +82,10 @@
         <div class="col-md-10 text-center">
             <h1 class="display-3 animate__animated animate__fadeInDown">
                 <i class="bi bi-cart-fill" style="font-size: 5rem; color: var(--accent-blue);"></i><br>
-                Gestión de Inventario
+                Gestión de Productos
             </h1>
             <p class="lead text-muted animate__animated animate__fadeInUp">
-                Sistema Integrado de Gestión de Inventario
+                Sistema integrado de gestión de entrada y salida de productos
             </p>
         </div>
     </div>
@@ -95,7 +95,7 @@
 <div class="container">
     <div class="row g-4 justify-content-center">
         <!-- Productos -->
-        <div class="col-lg-3 col-md-6">
+        <div class="col-lg-2 col-md-4 col-sm-6">
             <div class="stat-card animate__animated animate__fadeInLeft">
                 <a th:href="@{/productos}">
                     <div class="text-center p-4">
@@ -109,7 +109,7 @@
         </div>
 
         <!-- Categorías -->
-        <div class="col-lg-3 col-md-6">
+        <div class="col-lg-2 col-md-4 col-sm-6">
             <div class="stat-card animate__animated animate__fadeInUp" style="animation-delay: 0.1s">
                 <a th:href="@{/categorias}">
                     <div class="text-center p-4">
@@ -123,7 +123,7 @@
         </div>
 
         <!-- Proveedores -->
-        <div class="col-lg-3 col-md-6" sec:authorize="hasRole('ADMIN')">
+        <div class="col-lg-2 col-md-4 col-sm-6" sec:authorize="hasRole('ADMIN')">
             <div class="stat-card animate__animated animate__fadeInUp" style="animation-delay: 0.2s">
                 <a th:href="@{/proveedores}">
                     <div class="text-center p-4">
@@ -137,7 +137,7 @@
         </div>
 
         <!-- Compras -->
-        <div class="col-lg-3 col-md-6" sec:authorize="hasRole('ADMIN')">
+        <div class="col-lg-2 col-md-4 col-sm-6" sec:authorize="hasRole('ADMIN')">
             <div class="stat-card animate__animated animate__fadeInRight" style="animation-delay: 0.3s">
                 <a th:href="@{/compras}">
                     <div class="text-center p-4">
@@ -151,7 +151,7 @@
         </div>
 
         <!-- Ventas -->
-        <div class="col-lg-3 col-md-6" sec:authorize="hasRole('ADMIN')">
+        <div class="col-lg-2 col-md-4 col-sm-6" sec:authorize="hasRole('ADMIN')">
             <div class="stat-card animate__animated animate__fadeInRight" style="animation-delay: 0.4s">
                 <a th:href="@{/ventas}">
                     <div class="text-center p-4">
@@ -229,7 +229,7 @@
 <footer class="container text-center mt-5 pb-4">
     <hr style="border-color: var(--border-color);">
     <p class="text-muted">
-        <i class="bi bi-shield-check"></i> Sistema de Inventario © 2025 - Todos los derechos reservados
+        <i class="bi bi-shield-check"></i>Gestión de Productos © 2025 - Todos los derechos reservados
     </p>
 </footer>
 

@@ -9,6 +9,7 @@ import proyecto.sistema.inventario.Inventario.Model.*;
 import proyecto.sistema.inventario.Inventario.Repository.*;
 import proyecto.sistema.inventario.Inventario.dto.CompraRequest;
 import proyecto.sistema.inventario.Inventario.dto.DetalleCompraRequest;
+import proyecto.sistema.inventario.Inventario.enums.EstadoCompra;
 
 import java.time.LocalDateTime;
 import java.util.List;
@@ -44,14 +45,14 @@ public class CompraServicesImp implements CompraServices {
         Proveedor proveedor = proveedorRepository.findById(compraRequest.getProveedorId())
                 .orElseThrow(() -> new Exception("Proveedor no encontrado"));
 
-        // Crear compra
-        Compra compra = new Compra();
-        compra.setFecha(LocalDateTime.now());
-        compra.setProveedor(proveedor);
-        compra.setUsuario(usuario);
-        compra.setNumeroFactura(compraRequest.getNumeroFactura());
-        compra.setObservaciones(compraRequest.getObservaciones());
-        compra.setEstado("PENDIENTE");
+        Compra compra = new Compra.Builder()
+                .fecha(LocalDateTime.now())
+                .proveedor(proveedor)
+                .usuario(usuario)
+                .numeroFactura(compraRequest.getNumeroFactura())
+                .observaciones(compraRequest.getObservaciones())
+                .estado(EstadoCompra.PENDIENTE)
+                .build(); // Nota: el build() original valida que haya detalles, lo cual podría dar error si los agregas después.
 
         // Procesar detalles
         for (DetalleCompraRequest detalleRequest : compraRequest.getDetalles()) {

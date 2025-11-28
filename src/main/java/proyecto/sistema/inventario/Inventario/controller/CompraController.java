@@ -52,8 +52,12 @@ public class CompraController {
     // Mostrar formulario para crear compra
     @GetMapping("/crear")
     public String mostrarFormularioCrearCompra(Model model) {
-        model.addAttribute("productos", productoServices.listarTodosProductos());
+        // CORRECCIÓN: Se usa listarTodos() para coincidir con la interfaz CrudService de ProductoServices
+        model.addAttribute("productos", productoServices.listarTodos());
+
+        // Se mantiene listarTodosProveedores() porque tu interfaz ProveedorServices así lo define actualmente
         model.addAttribute("proveedores", proveedorServices.listarTodosProveedores());
+
         model.addAttribute("compraRequest", new CompraRequest());
         return "crear-compra";
     }

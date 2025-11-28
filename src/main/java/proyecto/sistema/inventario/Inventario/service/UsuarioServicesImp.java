@@ -11,6 +11,8 @@ import org.springframework.stereotype.Service;
 import proyecto.sistema.inventario.Inventario.Model.Rol;
 import proyecto.sistema.inventario.Inventario.Model.Usuario;
 import proyecto.sistema.inventario.Inventario.Repository.UsuarioRepository;
+import proyecto.sistema.inventario.Inventario.service.UsuarioServices;
+import proyecto.sistema.inventario.Inventario.exception.EntityNotFoundException;
 
 import java.util.Arrays;
 import java.util.Collection;
@@ -27,7 +29,6 @@ public class UsuarioServicesImp implements UsuarioServices {
 
     @Override
     public Usuario save(Usuario usuario) {
-        // Por defecto, los nuevos usuarios tienen rol USER
         Usuario usuario1 = new Usuario(
                 usuario.getNombre(),
                 usuario.getApellido(),
@@ -40,7 +41,6 @@ public class UsuarioServicesImp implements UsuarioServices {
 
     @Override
     public Usuario saveWithRole(Usuario usuario, String roleName) {
-        // Permite crear usuarios con rol específico
         Usuario usuario1 = new Usuario(
                 usuario.getNombre(),
                 usuario.getApellido(),
@@ -53,7 +53,6 @@ public class UsuarioServicesImp implements UsuarioServices {
 
     @Override
     public Usuario createAdmin(String nombre, String apellido, String email, String password) {
-        // Método específico para crear administradores
         Usuario admin = new Usuario(
                 nombre,
                 apellido,
@@ -65,6 +64,16 @@ public class UsuarioServicesImp implements UsuarioServices {
     }
 
     @Override
+    public Usuario obtenerPorEmail(String email) {
+        Usuario usuario = usuarioRepository.findByEmail(email);
+        if (usuario == null) {
+            throw new EntityNotFoundException("Usuario con email " + email + " no encontrado");
+        }
+        return usuario;
+    }
+
+    @Override
+
     public UserDetails loadUserByUsername(String username) throws UsernameNotFoundException {
         Usuario usuario = usuarioRepository.findByEmail(username);
         if (usuario == null) {

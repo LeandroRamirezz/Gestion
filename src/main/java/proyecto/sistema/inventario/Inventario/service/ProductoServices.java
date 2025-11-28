@@ -1,20 +1,19 @@
 package proyecto.sistema.inventario.Inventario.service;
 
-
-import org.springframework.data.domain.Page;
-import org.springframework.data.domain.Pageable;
 import proyecto.sistema.inventario.Inventario.Model.Producto;
+import proyecto.sistema.inventario.Inventario.service.base.BusquedaService;
+import proyecto.sistema.inventario.Inventario.service.base.CrudService;
 
 import java.util.List;
 
-public interface ProductoServices {
-    public Page<Producto> listarProductos(Pageable pageable);
-    public List<Producto> listarTodosProductos();
-    public Producto obtenerProductoPorId(int id);
-    public Producto guardarProducto(Producto producto);
-    public Producto actualizarProducto(Producto producto);
-    public void eliminarProductoPorId(int id);
-    public long countProductos();
+public interface ProductoServices extends CrudService<Producto, Integer>,
+        BusquedaService<Producto> {
 
-    public Page<Producto> buscarProductoPorNombre(String nombre, Pageable pageable);
+    void validarStock(int productoId, int cantidadRequerida);
+    void reducirStock(int productoId, int cantidad);
+    void incrementarStock(int productoId, int cantidad);
+    Producto actualizar(Producto producto);
+
+    // === AGREGAR ESTE MÉTODO ===
+    List<Producto> listarPorProveedor(int proveedorId);
 }

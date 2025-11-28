@@ -4,7 +4,6 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
-import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 import proyecto.sistema.inventario.Inventario.Model.Compra;
 
@@ -14,42 +13,34 @@ import java.util.List;
 @Repository
 public interface CompraRepository extends JpaRepository<Compra, Integer> {
 
-    // Buscar compras por proveedor
+    // --- Métodos generados automáticamente por Spring Data JPA ---
+
+    // Para: buscarComprasPorProveedor
     Page<Compra> findByProveedorId(int proveedorId, Pageable pageable);
 
-    // Buscar compras por estado
+    // Para: buscarComprasPorEstado
     Page<Compra> findByEstado(String estado, Pageable pageable);
 
-    // Buscar compras por rango de fechas
-    @Query("SELECT c FROM Compra c WHERE c.fecha BETWEEN :fechaInicio AND :fechaFin ORDER BY c.fecha DESC")
-    Page<Compra> findByFechaBetween(@Param("fechaInicio") LocalDateTime fechaInicio,
-                                    @Param("fechaFin") LocalDateTime fechaFin,
-                                    Pageable pageable);
+    // Para: buscarComprasPorFecha
+    Page<Compra> findByFechaBetween(LocalDateTime inicio, LocalDateTime fin, Pageable pageable);
 
-    // Obtener compras recientes
+    // Para: obtenerComprasRecientes (Spring entiende Top10...OrderBy...)
     List<Compra> findTop10ByOrderByFechaDesc();
 
-    // Contar compras por estado
-    long countByEstado(String estado);
 
-    // Obtener total de compras recibidas
+    // --- Consultas Personalizadas (JPQL) que faltaban ---
+
+    // Para: obtenerTotalCompras (Suma el total solo de las recibidas)
     @Query("SELECT SUM(c.total) FROM Compra c WHERE c.estado = 'RECIBIDA'")
     Double getTotalComprasRecibidas();
 
-    // Compras por proveedor en un rango de fechas
-    @Query("SELECT c FROM Compra c WHERE c.proveedor.id = :proveedorId AND c.fecha BETWEEN :fechaInicio AND :fechaFin")
-    List<Compra> findByProveedorAndFechaBetween(@Param("proveedorId") int proveedorId,
-                                                @Param("fechaInicio") LocalDateTime fechaInicio,
-                                                @Param("fechaFin") LocalDateTime fechaFin);
-
-    // Buscar por número de factura
-    Compra findByNumeroFactura(String numeroFactura);
-
-    // Compras del día
-    @Query("SELECT c FROM Compra c WHERE DATE(c.fecha) = CURRENT_DATE ORDER BY c.fecha DESC")
+    // Para: obtenerComprasHoy
+    // Compara la fecha de la compra con la fecha actual del sistema
+    @Query("SELECT c FROM Compra c WHERE FUNCTION('DATE', c.fecha) = CURRENT_DATE")
     List<Compra> findComprasHoy();
 
-    // Compras del mes actual
-    @Query("SELECT c FROM Compra c WHERE YEAR(c.fecha) = YEAR(CURRENT_DATE) AND MONTH(c.fecha) = MONTH(CURRENT_DATE)")
+    // Para: obtenerComprasMesActual
+    // Filtra por el mes y año actuales
+    @Query("SELECT c FROM Compra c WHERE FUNCTION('MONTH', c.fecha) = FUNCTION('MONTH', CURRENT_DATE) AND FUNCTION('YEAR', c.fecha) = FUNCTION('YEAR', CURRENT_DATE)")
     List<Compra> findComprasMesActual();
 }

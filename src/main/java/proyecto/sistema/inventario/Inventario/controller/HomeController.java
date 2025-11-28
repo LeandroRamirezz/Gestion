@@ -32,7 +32,12 @@ public class HomeController {
 
     @GetMapping("/home")
     public String viewHome(Model model) {
-        model.addAttribute("countProductos", productoServices.countProductos());
+        // CORRECCIÓN: productoServices usa la interfaz genérica CrudService,
+        // por lo que el método es 'contar()' en lugar de 'countProductos()'
+        model.addAttribute("countProductos", productoServices.contar());
+
+        // Los siguientes servicios NO usan CrudService aún (según tus archivos),
+        // así que mantienen sus nombres específicos:
         model.addAttribute("countCategorias", categoriaServices.countCategorias());
         model.addAttribute("countProveedores", proveedorServices.countProveedor());
         model.addAttribute("countVentas", ventaServices.contarVentas());

@@ -1,6 +1,5 @@
 package proyecto.sistema.inventario.Inventario.controller;
 
-import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
@@ -10,177 +9,142 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
-import proyecto.sistema.inventario.Inventario.Model.Categoria;
+import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 import proyecto.sistema.inventario.Inventario.Model.Producto;
-import proyecto.sistema.inventario.Inventario.Model.Proveedor;
+import proyecto.sistema.inventario.Inventario.controller.base.BaseController;
 import proyecto.sistema.inventario.Inventario.service.CategoriaServices;
 import proyecto.sistema.inventario.Inventario.service.ProductoServices;
 import proyecto.sistema.inventario.Inventario.service.ProveedorServices;
-
-import java.util.List;
+import proyecto.sistema.inventario.Inventario.service.base.CrudService;
 
 @Controller
-public class ProductoController {
-    @Autowired
-    private ProductoServices productoServices;
-    @Autowired
-    private CategoriaServices categoriaServices;
-    @Autowired
-    private ProveedorServices proveedorServices;
+@RequestMapping("/productos")
+public class ProductoController extends BaseController<Producto, Integer> {
 
-    // Listar productos
-    @GetMapping("/productos")
-    @PreAuthorize("hasAnyRole('USER', 'ADMIN')")
-    public String vistaListaProductos(@RequestParam(defaultValue = "0") int page, Model model, HttpServletRequest request) {
-        Pageable pageable = PageRequest.of(page, 6);
-        Page<Producto> productos = productoServices.listarProductos(pageable);
-        model.addAttribute("productos", productos);
-        model.addAttribute("currentPage", productos.getNumber());
-        model.addAttribute("totalPages", productos.getTotalPages());
-        model.addAttribute("url", request.getRequestURI());
+    @Autowired
+    private ProductoServices productoService;
+
+    @Autowired
+    private CategoriaServices categoriaService;
+
+    @Autowired
+    private ProveedorServices proveedorService;
+
+    @Override
+    protected CrudService<Producto, Integer> getService() {
+        return productoService;
+    }
+
+    @Override
+    protected String getEntityListName() {
+        return "productos";
+    }
+
+    @Override
+    protected String getListViewName() {
         return "listado-productos";
     }
 
-    // Mostrar formulario crear producto
-    @GetMapping("/productos/crear")
+    @Override
+    protected int getPageSize() {
+        return 6;
+    }
+
+    @GetMapping("/crear")
     @PreAuthorize("hasRole('ADMIN')")
-    public String mostrarFormularioCrearProducto(Model model) {
-        List<Categoria> categorias = categoriaServices.listarTodasCategorias();
-        model.addAttribute("categorias", categorias);
-        List<Proveedor> proveedores = proveedorServices.listarTodosProveedores();
-        model.addAttribute("proveedores", proveedores);
-        model.addAttribute("inventario", new Producto());
+    public String mostrarFormularioCrear(Model model) {
+        prepararFormulario(model, new Producto());
         return "crear-producto";
     }
 
-    // Crear producto
-    @PostMapping("/productos")
+    @PostMapping
     @PreAuthorize("hasRole('ADMIN')")
-    public String crearProducto(@RequestParam String nombre,
-                                @RequestParam String descripcion,
-                                @RequestParam Float stock,
-                                @RequestParam Float precioCompra,
-                                @RequestParam Float precioVenta,
-                                @RequestParam Float porcentajeGanancia,
-                                @RequestParam Integer categoriaId,
-                                @RequestParam Integer proveedorId,
-                                RedirectAttributes redirectAttributes) {
+    public String crear(@RequestParam String nombre,
+                        @RequestParam String descripcion,
+                        @RequestParam Integer stock,
+                        @RequestParam Float precioCompra,
+                        @RequestParam Float precioVenta,
+                        @RequestParam Float porcentajeGanancia,
+                        @RequestParam Integer categoriaId,
+                        @RequestParam Integer proveedorId,
+                        RedirectAttributes redirectAttributes) {
         try {
-            Categoria categoria = categoriaServices.obtenerCategoriaPorId(categoriaId);
-            Proveedor proveedor = proveedorServices.obtenerProveedorPorId(proveedorId);
-
             Producto producto = new Producto();
             producto.setNombre(nombre);
-            producto.setStock(stock);
             producto.setDescripcion(descripcion);
+            producto.setStock(stock);
             producto.setPrecioCompra(precioCompra);
             producto.setPrecioVenta(precioVenta);
             producto.setPorcentajeGanancia(porcentajeGanancia);
-            producto.setCategoria(categoria);
-            producto.setProveedor(proveedor);
+            producto.setCategoria(categoriaService.obtenerCategoriaPorId(categoriaId));
+            producto.setProveedor(proveedorService.obtenerProveedorPorId(proveedorId));
 
-            // Validar antes de guardar
-            if (!producto.validarPrecioVenta()) {
-                redirectAttributes.addFlashAttribute("error",
-                        "❌ El precio de venta ($" + precioVenta + ") no puede ser menor al precio de compra ($" + precioCompra + ")");
-                return "redirect:/productos/crear";
-            }
-
-            productoServices.guardarProducto(producto);
+            productoService.guardar(producto);
 
             redirectAttributes.addFlashAttribute("success",
-                    "✅ Producto creado exitosamente con " + String.format("%.2f", porcentajeGanancia) + "% de ganancia");
-
+                    "✅ Producto creado exitosamente");
             return "redirect:/productos";
 
         } catch (Exception e) {
-            redirectAttributes.addFlashAttribute("error", "Error al crear producto: " + e.getMessage());
+            redirectAttributes.addFlashAttribute("error",
+                    "❌ Error: " + e.getMessage());
             return "redirect:/productos/crear";
         }
     }
 
-    // Mostrar formulario editar producto
-    @GetMapping("/productos/editar/{id}")
+    @GetMapping("/editar/{id}")
     @PreAuthorize("hasRole('ADMIN')")
-    public String mostrarFormEditarProducto(@PathVariable int id, Model model) {
-        Producto producto = productoServices.obtenerProductoPorId(id);
-
-        // Calcular porcentaje de ganancia actual
+    public String mostrarFormularioEditar(@PathVariable int id, Model model) {
+        Producto producto = productoService.obtenerPorId(id);
         producto.calcularPorcentajeGanancia();
-
-        model.addAttribute("producto", producto);
-        model.addAttribute("categorias", categoriaServices.listarTodasCategorias());
-        model.addAttribute("proveedores", proveedorServices.listarTodosProveedores());
+        prepararFormulario(model, producto);
         return "editar-producto";
     }
 
-    // Actualizar producto
-    @PostMapping("/productos/{id}")
+    @PostMapping("/{id}")
     @PreAuthorize("hasRole('ADMIN')")
-    public String actualizarProducto(@PathVariable int id,
-                                     @ModelAttribute("inventario") Producto producto,
-                                     @RequestParam Float porcentajeGanancia,
-                                     RedirectAttributes redirectAttributes) {
+    public String actualizar(@PathVariable int id,
+                             @ModelAttribute Producto producto,
+                             @RequestParam Float porcentajeGanancia,
+                             RedirectAttributes redirectAttributes) {
         try {
-            Producto producto1 = productoServices.obtenerProductoPorId(id);
-
-            // Actualizar campos básicos
-            producto1.setId(id);
-            producto1.setNombre(producto.getNombre());
-            producto1.setDescripcion(producto.getDescripcion());
-            producto1.setStock(producto.getStock());
-            producto1.setPrecioCompra(producto.getPrecioCompra());
-            producto1.setPrecioVenta(producto.getPrecioVenta());
-            producto1.setPorcentajeGanancia(porcentajeGanancia);
-            producto1.setCategoria(producto.getCategoria());
-            producto1.setProveedor(producto.getProveedor());
-
-            // Validar antes de actualizar
-            if (!producto1.validarPrecioVenta()) {
-                redirectAttributes.addFlashAttribute("error",
-                        "❌ El precio de venta ($" + producto.getPrecioVenta() +
-                                ") no puede ser menor al precio de compra ($" + producto.getPrecioCompra() + ")");
-                return "redirect:/productos/editar/" + id;
-            }
-
-            productoServices.actualizarProducto(producto1);
+            producto.setId(id);
+            producto.setPorcentajeGanancia(porcentajeGanancia);
+            productoService.actualizar(producto);
 
             redirectAttributes.addFlashAttribute("success",
-                    "✅ Producto actualizado exitosamente. Margen de ganancia: " +
-                            String.format("%.2f", producto1.getPorcentajeGanancia()) + "%");
-
+                    "✅ Producto actualizado exitosamente");
             return "redirect:/productos";
 
         } catch (Exception e) {
-            redirectAttributes.addFlashAttribute("error", "Error al actualizar producto: " + e.getMessage());
+            redirectAttributes.addFlashAttribute("error",
+                    "❌ Error: " + e.getMessage());
             return "redirect:/productos/editar/" + id;
         }
     }
 
-    // Eliminar producto
-    @GetMapping("/productos/{id}")
+    @GetMapping("/{id}")
     @PreAuthorize("hasRole('ADMIN')")
-    public String eliminarProducto(@PathVariable int id, RedirectAttributes redirectAttributes) {
+    public String eliminar(@PathVariable int id, RedirectAttributes redirectAttributes) {
         try {
-            productoServices.eliminarProductoPorId(id);
-            redirectAttributes.addFlashAttribute("success", "✅ Producto eliminado correctamente.");
-        } catch (RuntimeException e) {
-            redirectAttributes.addFlashAttribute("error", e.getMessage());
+            productoService.eliminar(id);
+            redirectAttributes.addFlashAttribute("success",
+                    "✅ Producto eliminado correctamente");
+        } catch (Exception e) {
+            redirectAttributes.addFlashAttribute("error",
+                    "❌ " + e.getMessage());
         }
         return "redirect:/productos";
     }
 
-    // Buscar productos
-    @GetMapping("/productos/buscar")
+    @GetMapping("/buscar")
     @PreAuthorize("hasAnyRole('USER', 'ADMIN')")
-    public String buscarProductoPorNombre(
-            @RequestParam String nombre,
-            @RequestParam(defaultValue = "0") int page,
-            Model model
-    ) {
-        int pageSize = 6;
-        Pageable pageable = PageRequest.of(page, pageSize);
-        Page<Producto> productos = productoServices.buscarProductoPorNombre(nombre, pageable);
+    public String buscar(@RequestParam String nombre,
+                         @RequestParam(defaultValue = "0") int page,
+                         Model model,
+                         HttpServletRequest request) {
+        Pageable pageable = PageRequest.of(page, getPageSize());
+        Page<Producto> productos = productoService.buscarPorNombre(nombre, pageable);
 
         model.addAttribute("productos", productos);
         model.addAttribute("currentPage", page);
@@ -188,5 +152,11 @@ public class ProductoController {
         model.addAttribute("url", "/productos/buscar?nombre=" + nombre);
 
         return "listado-productos";
+    }
+
+    private void prepararFormulario(Model model, Producto producto) {
+        model.addAttribute("producto", producto);
+        model.addAttribute("categorias", categoriaService.listarTodasCategorias());
+        model.addAttribute("proveedores", proveedorService.listarTodosProveedores());
     }
 }

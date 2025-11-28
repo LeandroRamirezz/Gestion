@@ -48,7 +48,9 @@ public class VentaController {
     // Mostrar formulario para crear venta
     @GetMapping("/crear")
     public String mostrarFormularioCrearVenta(Model model) {
-        model.addAttribute("productos", productoServices.listarTodosProductos());
+        // CORRECCIÓN: Se cambió listarTodosProductos() por listarTodos()
+        model.addAttribute("productos", productoServices.listarTodos());
+
         model.addAttribute("ventaRequest", new VentaRequest());
         return "crear-venta";
     }

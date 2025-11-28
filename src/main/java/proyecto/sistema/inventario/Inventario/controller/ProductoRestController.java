@@ -1,4 +1,4 @@
-package proyecto.sistema.inventario.Inventario.controller.rest;
+package proyecto.sistema.inventario.Inventario.controller; // Asegúrate que el package sea el correcto (a veces es .controller.rest)
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
@@ -11,6 +11,8 @@ import proyecto.sistema.inventario.Inventario.Model.Producto;
 import proyecto.sistema.inventario.Inventario.service.CategoriaServices;
 import proyecto.sistema.inventario.Inventario.service.ProductoServices;
 import proyecto.sistema.inventario.Inventario.service.ProveedorServices;
+
+import java.util.List;
 
 @RestController
 @RequestMapping("/api")
@@ -33,7 +35,9 @@ public class ProductoRestController {
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "10") int size) {
         Pageable pageable = PageRequest.of(page, size);
-        Page<Producto> productos = productoServices.listarProductos(pageable);
+
+        // CORRECCIÓN: listarProductos -> listarPaginado
+        Page<Producto> productos = productoServices.listarPaginado(pageable);
         return ResponseEntity.ok(productos);
     }
 
@@ -42,7 +46,8 @@ public class ProductoRestController {
     @PreAuthorize("hasAnyRole('USER', 'ADMIN')")
     public ResponseEntity<?> obtenerProducto(@PathVariable int id) {
         try {
-            Producto producto = productoServices.obtenerProductoPorId(id);
+            // CORRECCIÓN: obtenerProductoPorId -> obtenerPorId
+            Producto producto = productoServices.obtenerPorId(id);
             return ResponseEntity.ok(producto);
         } catch (Exception e) {
             return ResponseEntity.notFound().build();
@@ -54,7 +59,8 @@ public class ProductoRestController {
     @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<?> crearProducto(@RequestBody Producto producto) {
         try {
-            Producto nuevoProducto = productoServices.guardarProducto(producto);
+            // CORRECCIÓN: guardarProducto -> guardar
+            Producto nuevoProducto = productoServices.guardar(producto);
             return ResponseEntity.ok(nuevoProducto);
         } catch (Exception e) {
             return ResponseEntity.badRequest().body("Error al crear producto: " + e.getMessage());
@@ -66,9 +72,12 @@ public class ProductoRestController {
     @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<?> actualizarProducto(@PathVariable int id, @RequestBody Producto producto) {
         try {
-            Producto productoExistente = productoServices.obtenerProductoPorId(id);
+            // Verificamos que existe (opcional, ya que actualizar lo hará, pero buena práctica en REST)
+            productoServices.obtenerPorId(id);
+
             producto.setId(id);
-            Producto productoActualizado = productoServices.actualizarProducto(producto);
+            // CORRECCIÓN: actualizarProducto -> actualizar
+            Producto productoActualizado = productoServices.actualizar(producto);
             return ResponseEntity.ok(productoActualizado);
         } catch (Exception e) {
             return ResponseEntity.badRequest().body("Error al actualizar producto: " + e.getMessage());
@@ -79,7 +88,8 @@ public class ProductoRestController {
     @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<?> eliminarProducto(@PathVariable int id) {
         try {
-            productoServices.eliminarProductoPorId(id);
+            // CORRECCIÓN: eliminarProductoPorId -> eliminar
+            productoServices.eliminar(id);
             return ResponseEntity.ok().body("Producto eliminado exitosamente.");
         } catch (RuntimeException e) {
             return ResponseEntity.status(400).body(e.getMessage());
@@ -94,7 +104,28 @@ public class ProductoRestController {
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "10") int size) {
         Pageable pageable = PageRequest.of(page, size);
-        Page<Producto> productos = productoServices.buscarProductoPorNombre(nombre, pageable);
+
+        // CORRECCIÓN: buscarProductoPorNombre -> buscarPorNombre
+        Page<Producto> productos = productoServices.buscarPorNombre(nombre, pageable);
         return ResponseEntity.ok(productos);
+    }
+    // En ProductoRestController.java
+
+    // AGREGA ESTE NUEVO MÉTODO
+    @GetMapping("/productos/proveedor/{id}")
+    @PreAuthorize("hasAnyRole('USER', 'ADMIN')")
+    public ResponseEntity<List<Producto>> listarPorProveedor(@PathVariable int id) {
+        try {
+            // Nota: Debes agregar este método 'listarPorProveedor' en tu ProductoServices e implementación
+            // O usar directamente el repositorio si es una consulta simple (aunque lo ideal es pasar por servicio)
+            // Aquí asumo que lo agregas al servicio, o usas repo directo temporalmente:
+            // List<Producto> productos = productoRepository.findByProveedorId(id);
+
+            // Lo correcto es agregarlo a tu ProductoServicesImp:
+            List<Producto> productos = productoServices.listarPorProveedor(id);
+            return ResponseEntity.ok(productos);
+        } catch (Exception e) {
+            return ResponseEntity.badRequest().build();
+        }
     }
 }

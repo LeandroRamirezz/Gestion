@@ -5,9 +5,7 @@ import com.itextpdf.text.pdf.*;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import proyecto.sistema.inventario.Inventario.Model.Compra;
-import proyecto.sistema.inventario.Inventario.Model.DetalleCompra;
 import proyecto.sistema.inventario.Inventario.Model.Venta;
-import proyecto.sistema.inventario.Inventario.Model.DetalleVenta;
 import proyecto.sistema.inventario.Inventario.Repository.*;
 import proyecto.sistema.inventario.Inventario.dto.*;
 
@@ -31,23 +29,24 @@ public class ReporteServices {
     @Autowired
     private DetalleVentaRepository detalleVentaRepository;
 
-    // ==================== REPORTES DE DATOS ====================
 
     public ReporteComprasDTO generarReporteCompras(LocalDateTime inicio, LocalDateTime fin) {
         List<Compra> compras = compraRepository.findByFechaBetween(inicio, fin, null).getContent();
 
         long totalCompras = compras.size();
+
+        // CORRECCIÓN ROBUSTA: Convertir a String e ignorar mayúsculas/minúsculas
         double montoTotal = compras.stream()
-                .filter(c -> "RECIBIDA".equals(c.getEstado()))
+                .filter(c -> c.getEstado() != null && "RECIBIDA".equalsIgnoreCase(c.getEstado().toString()))
                 .mapToDouble(Compra::getTotal)
                 .sum();
 
         long pendientes = compras.stream()
-                .filter(c -> "PENDIENTE".equals(c.getEstado()))
+                .filter(c -> c.getEstado() != null && "PENDIENTE".equalsIgnoreCase(c.getEstado().toString()))
                 .count();
 
         long recibidas = compras.stream()
-                .filter(c -> "RECIBIDA".equals(c.getEstado()))
+                .filter(c -> c.getEstado() != null && "RECIBIDA".equalsIgnoreCase(c.getEstado().toString()))
                 .count();
 
         double promedio = recibidas > 0 ? montoTotal / recibidas : 0;
@@ -59,17 +58,19 @@ public class ReporteServices {
         List<Venta> ventas = ventaRepository.findByFechaBetween(inicio, fin, null).getContent();
 
         long totalVentas = ventas.size();
+
+        // CORRECCIÓN ROBUSTA: Funciona tanto si es Enum como si es String
         double montoTotal = ventas.stream()
-                .filter(v -> "COMPLETADA".equals(v.getEstado()))
+                .filter(v -> v.getEstado() != null && "COMPLETADA".equalsIgnoreCase(v.getEstado().toString()))
                 .mapToDouble(Venta::getTotal)
                 .sum();
 
         long completadas = ventas.stream()
-                .filter(v -> "COMPLETADA".equals(v.getEstado()))
+                .filter(v -> v.getEstado() != null && "COMPLETADA".equalsIgnoreCase(v.getEstado().toString()))
                 .count();
 
         long canceladas = ventas.stream()
-                .filter(v -> "CANCELADA".equals(v.getEstado()))
+                .filter(v -> v.getEstado() != null && "CANCELADA".equalsIgnoreCase(v.getEstado().toString()))
                 .count();
 
         double promedio = completadas > 0 ? montoTotal / completadas : 0;
@@ -135,10 +136,11 @@ public class ReporteServices {
             addTableCell(table, compra.getFecha().format(formatter), cellFont);
             addTableCell(table, compra.getProveedor().getNombre(), cellFont);
             addTableCell(table, String.format("$%.2f", compra.getTotal()), cellFont);
-            addTableCell(table, compra.getEstado(), cellFont);
+            addTableCell(table, compra.getEstado() != null ? compra.getEstado().toString() : "N/A", cellFont);
             addTableCell(table, compra.getUsuario().getNombre(), cellFont);
 
-            if ("RECIBIDA".equals(compra.getEstado())) {
+            // Suma robusta para el total del PDF
+            if (compra.getEstado() != null && "RECIBIDA".equalsIgnoreCase(compra.getEstado().toString())) {
                 totalGeneral += compra.getTotal();
             }
         }
@@ -203,10 +205,11 @@ public class ReporteServices {
             addTableCell(table, venta.getFecha().format(formatter), cellFont);
             addTableCell(table, venta.getCliente(), cellFont);
             addTableCell(table, String.format("$%.2f", venta.getTotal()), cellFont);
-            addTableCell(table, venta.getEstado(), cellFont);
+            addTableCell(table, venta.getEstado() != null ? venta.getEstado().toString() : "N/A", cellFont);
             addTableCell(table, venta.getUsuario().getNombre(), cellFont);
 
-            if ("COMPLETADA".equals(venta.getEstado())) {
+            // Suma robusta para el total del PDF
+            if (venta.getEstado() != null && "COMPLETADA".equalsIgnoreCase(venta.getEstado().toString())) {
                 totalGeneral += venta.getTotal();
             }
         }
